@@ -3,9 +3,6 @@
 
   const api = window.bardo;
   const NICK_VALIDO = /^[A-Za-z0-9_]{3,16}$/;
-  const CATALOGO_SERVIDORES_RESPALDO = Object.freeze([
-    Object.freeze({ id: 'srv_01', nombre: 'Hispanicraft', activo: true, versionMinecraft: '1.20.1', requiereMods: true, cargadorMods: 'fabric' })
-  ]);
   const pagina = window.location.pathname.split('/').pop().toLowerCase() || 'index.html';
   const porId = id => document.getElementById(id);
   const navegar = archivo => { window.location.href = archivo; };
@@ -101,8 +98,8 @@
   }
 
   function etiquetaVersion(servidor) {
-    const cargador = servidor.requiereMods && servidor.cargadorMods
-      ? ` · ${servidor.cargadorMods}`
+    const cargador = servidor.requiereMods && (servidor.loaderEtiqueta || servidor.cargadorMods)
+      ? ` · ${servidor.loaderEtiqueta || servidor.cargadorMods}`
       : '';
     return `Minecraft ${servidor.versionMinecraft}${cargador}`;
   }
@@ -141,18 +138,23 @@
     });
     contenedor.replaceChildren(fragmento);
     if (servidoresActivos[0]) actualizarServidorSeleccionado(servidoresActivos[0]);
+    else servidorSeleccionado = null;
+    return servidoresActivos.length;
   }
 
   async function cargarCatalogoServidores() {
     try {
       const resultado = await api.leerPizarraRemota();
-      const servidores = Array.isArray(resultado?.servidores) && resultado.servidores.length
-        ? resultado.servidores
-        : CATALOGO_SERVIDORES_RESPALDO;
-      renderizarServidores(servidores);
+      const servidores = Array.isArray(resultado?.servidores) ? resultado.servidores : [];
+      if (!servidores.length || resultado?.origen !== 'remoto') {
+        throw new Error('El manifiesto remoto no contiene instancias activas utilizables.');
+      }
+      return renderizarServidores(servidores) > 0;
     } catch (error) {
       console.error('[Bardo] No se pudo cargar el catálogo remoto:', error);
-      renderizarServidores(CATALOGO_SERVIDORES_RESPALDO);
+      // No mostramos una instancia ficticia ni valores obsoletos si GitHub falla.
+      renderizarServidores([]);
+      return false;
     }
   }
 
@@ -314,9 +316,16 @@
     }, { once: true });
 
     alCambiarServidorSeleccionado = consultarEstadoInstancia;
-    await cargarCatalogoServidores();
-    await consultarEstadoInstancia();
-    contenidoPrincipal?.classList.add('is-ready');
+    const hayInstanciasActivas = await cargarCatalogoServidores();
+    if (hayInstanciasActivas) {
+      await consultarEstadoInstancia();
+      contenidoPrincipal?.classList.add('is-ready');
+    } else {
+      // Sin instancia activa no existe una acción válida: el título, botón y
+      // progreso permanecen ocultos hasta que BardoAPI publique una.
+      contenidoPrincipal?.classList.remove('is-ready');
+      ocultarBarraDeProgreso();
+    }
     porId('btn-settings')?.addEventListener('click', () => navegar('ajustes.html'));
     cerrarSesion?.addEventListener('click', async () => {
       try {

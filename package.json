@@ -9,6 +9,7 @@
     "electron": "^44.0.0"
   },
   "dependencies": {
+    "adm-zip": "^0.6.1",
     "minecraft-launcher-core": "^3.18.2",
     "msmc": "^5.0.5"
   }
