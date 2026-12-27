@@ -429,6 +429,17 @@ body {
     box-sizing: border-box;
 }
 
+.auth-error {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 12px 0 0;
+    color: #ff8b8b;
+    font-size: 12px;
+    line-height: 1.35;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
 /* FLUJO INTERNO AUTOMÁTICO */
 .card-inner-flow {
     display: flex;

@@ -3,6 +3,8 @@ node_modules/
 dist/
 out/
 release/
+src-tauri/target/
+src-tauri/gen/schemas/
 
 # Registros y archivos temporales
 *.log

@@ -49,12 +49,22 @@
       }
     });
     btnPremium.addEventListener('click', async () => {
+      const errorLogin = porId('login-error');
+      if (errorLogin) {
+        errorLogin.textContent = '';
+        errorLogin.classList.add('hidden');
+      }
       establecerAutenticacionEnCurso(true);
       try {
         const resultado = await api.iniciarLoginMicrosoft();
+        if (!resultado?.ok) throw new Error(resultado?.error || 'Microsoft no pudo completar el inicio de sesión.');
         if (resultado.ok) navegar('inicio.html');
       } catch (error) {
         console.error('[Bardo] Inicio de sesión Microsoft cancelado o fallido:', error);
+        if (errorLogin) {
+          errorLogin.textContent = error instanceof Error ? error.message : String(error);
+          errorLogin.classList.remove('hidden');
+        }
         establecerAutenticacionEnCurso(false);
       }
     });
@@ -302,7 +312,7 @@
       if (progreso.estado === 'instalado') {
         operacionEnCurso = false;
         instalandoInstancia = false;
-        completarYocultarBarraDeProgreso();
+        ocultarBarraDeProgreso();
         void consultarEstadoInstancia();
         return;
       }
@@ -368,6 +378,7 @@
         } else if (instalando) {
           operacionEnCurso = false;
           instalandoInstancia = false;
+          ocultarBarraDeProgreso();
           await consultarEstadoInstancia();
         }
       } catch (error) {
